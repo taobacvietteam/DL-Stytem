@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DL System - Lật Hình</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --neon-green: #0aff00;
+            --dark-bg: #050510;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none; /* Ngăn bôi đen text trên điện thoại */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--dark-bg);
+            /* Tạo nền phong cách vũ trụ/lưới điện tử bằng CSS */
+            background-image: 
+                linear-gradient(rgba(5, 5, 16, 0.9), rgba(5, 5, 16, 0.8)), 
+                url('https://images.unsplash.com/photo-1534972195531-d756b9bfa9f2?q=80&w=2070&auto=format&fit=crop'); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            font-family: 'Rajdhani', sans-serif;
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        header {
+            padding: 15px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-bottom: var(--glass-border);
+            z-index: 10;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        h1 {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 5px var(--neon-blue);
+            letter-spacing: 2px;
+        }
+
+        .system-tag {
+            font-size: 0.7rem;
+            color: var(--neon-pink);
+            letter-spacing: 3px;
+            margin-bottom: 5px;
+            display: block;
+            font-weight: bold;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 1.1rem;
+            color: #fff;
+        }
+
+        .level-indicator {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        /* --- Game Board --- */
+        #game-container {
+            flex: 1;
+            overflow-y: auto; /* Cho phép cuộn nếu màn chơi quá dài */
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Căn trên cùng để cuộn được */
+            perspective: 1000px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* Mặc định 4 cột trên mobile */
+            gap: 10px;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 40px; /* Khoảng trống cuối để không bị che bởi footer */
+        }
+
+        /* Điều chỉnh cột dựa trên số lượng thẻ để tối ưu diện tích */
+        .grid.dense {
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        /* --- Card Styles --- */
+        .card {
+            position: relative;
+            background-color: transparent;
+            aspect-ratio: 3/4; /* Tỉ lệ thẻ */
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            transform: rotateY(180deg) scale(0.9);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+        }
+
+        /* Mặt sau (úp) */
+        .card-front {
+            background: rgba(10, 10, 30, 0.85);
+            background-image: linear-gradient(135deg, rgba(255,255,255,0.05) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.05) 75%, transparent 75%, transparent);
+            background-size: 10px 10px;
+            color: var(--neon-blue);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+        
+        .card-front::after {
+            content: 'DL';
+            opacity: 0.8;
+        }
+
+        /* Mặt trước (ngửa - chứa hình) */
+        .card-back {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            transform: rotateY(180deg);
+            font-size: 2rem;
+            border: 1px solid var(--neon-pink);
+            box-shadow: inset 0 0 10px var(--neon-pink);
+        }
+
+        /* --- Footer --- */
+        footer {
+            padding: 10px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            font-size: 0.8rem;
+            color: #888;
+            border-top: 1px solid #333;
+            z-index: 10;
+        }
+
+        /* --- Modal / Overlay --- */
+        #modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        
+        #modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: rgba(10, 20, 40, 0.95);
+            border: 2px solid var(--neon-green);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 0 30px var(--neon-green);
+            max-width: 80%;
+            animation: zoomIn 0.3s ease;
+        }
+
+        .modal-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: var(--neon-green);
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 10px 25px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 5px;
+        }
+
+        .btn:hover {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .btn-reset {
+            border-color: var(--neon-pink);
+            color: var(--neon-pink);
+            font-size: 0.8rem;
+            padding: 5px 10px;
+            margin-left: 10px;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.5); }
+            to { transform: scale(1); }
+        }
+
+        /* Mobile specific tweaks */
+        @media (max-width: 400px) {
+            .grid { gap: 5px; }
+            .card-back { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <span class="system-tag">DL SYSTEM</span>
+        <h1>LATHINH</h1>
+        <div class="stats-bar">
+            <div>Màn: <span id="level-display" class="level-indicator">1</span>/100</div>
+            <div>
+                <span id="pairs-left">0</span> cặp còn lại
+            </div>
+        </div>
+    </header>
+
+    <div id="game-container">
+        <!-- Grid sẽ được tạo bằng JS -->
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <footer>
+        &copy; 2025 Táo Bắc Việt Team<br>
+        <button class="btn btn-reset" onclick="resetGameProgress()">Reset Game</button>
+    </footer>
+
+    <!-- Victory Modal -->
+    <div id="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">HOÀN THÀNH!</div>
+            <p id="modal-message">Dữ liệu đã được đồng bộ.</p>
+            <button class="btn" onclick="nextLevel()">Màn Tiếp Theo</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Cấu hình Game ---
+        const MAX_LEVEL = 100;
+        let currentLevel = 1;
+        let cardsArray = [];
+        let hasFlippedCard = false;
+        let lockBoard = false;
+        let firstCard, secondCard;
+        let matchesFound = 0;
+        let totalPairs = 0;
+
+        // Bộ sưu tập icon (Emoji) phong cách tương lai/công nghệ/đa dạng
+        // Đủ để phục vụ 100 màn (màn 100 cần 100 cặp icon khác nhau hoặc tái sử dụng thông minh)
+        const icons = [
+            '🚀', '🛸', '🤖', '👾', '👽', '💀', '🔥', '⚡', '💾', '💿', 
+            '🔋', '💡', '📡', '🔭', '🧬', '🦠', '💊', '💉', '🪐', '🌍',
+            '🌕', '⭐', '🌌', '🌋', '🌊', '❄️', '🍎', '🍒', '🍇', '🍉',
+            '🥝', '🥑', '🍔', '🍕', '🍟', '🌭', '🍿', '🍩', '🍪', '🍫',
+            '🍬', '🍭', '🍷', '🍺', '⚽', '🏀', '🏈', '⚾', '🎾', '🏐',
+            '🏉', '🎱', '🏓', '🏸', '🥊', '🥋', '🎮', '🎲', '🎰', '🚗',
+            '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚚', '🚜', '🏍️',
+            '🛵', '🚲', '⚓', '⛵', '✈️', '🚁', '🚂', '🚄', '🚅', '🚈',
+            '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯',
+            '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆'
+        ];
+
+        // --- Hệ thống ---
+        const gridElement = document.getElementById('grid');
+        const levelDisplay = document.getElementById('level-display');
+        const pairsLeftDisplay = document.getElementById('pairs-left');
+        const modal = document.getElementById('modal-overlay');
+        const modalMessage = document.getElementById('modal-message');
+
+        // Khởi động
+        window.onload = function() {
+            loadProgress();
+            initGame();
+        };
+
+        function loadProgress() {
+            const savedLevel = localStorage.getItem('dl_lathinh_level');
+            if (savedLevel) {
+                currentLevel = parseInt(savedLevel);
+                if (currentLevel > MAX_LEVEL) currentLevel = MAX_LEVEL;
+            } else {
+                currentLevel = 1;
+            }
+        }
+
+        function saveProgress() {
+            localStorage.setItem('dl_lathinh_level', currentLevel);
+        }
+
+        function resetGameProgress() {
+            if(confirm("Bạn có chắc chắn muốn xóa dữ liệu chơi và quay lại màn 1?")) {
+                localStorage.removeItem('dl_lathinh_level');
+                currentLevel = 1;
+                initGame();
+            }
+        }
+
+        function initGame() {
+            levelDisplay.innerText = currentLevel;
+            
+            // Logic: Màn N có N cặp
+            totalPairs = currentLevel;
+            matchesFound = 0;
+            pairsLeftDisplay.innerText = totalPairs;
+            
+            setupBoard();
+        }
+
+        function setupBoard() {
+            gridElement.innerHTML = '';
+            cardsArray = [];
+
+            // Chọn icon cho màn này
+            let levelIcons = [];
+            
+            // Nếu số cặp > số icon có sẵn, ta phải lặp lại hoặc random. 
+            // Với 100 màn, màn 100 cần 100 icon. Mảng icons trên có khoảng 100 icon.
+            // Để an toàn, ta dùng modulo.
+            for (let i = 0; i < totalPairs; i++) {
+                levelIcons.push(icons[i % icons.length]);
+            }
+
+            // Nhân đôi để tạo cặp
+            let gameDeck = [...levelIcons, ...levelIcons];
+
+            // Trộn bài (Fisher-Yates Shuffle)
+            gameDeck.sort(() => 0.5 - Math.random());
+
+            // Tùy chỉnh grid dựa trên số lượng thẻ để hiển thị đẹp trên mobile
+            gridElement.className = 'grid'; // Reset class
+            if (gameDeck.length > 20) {
+                gridElement.classList.add('dense'); // Thu nhỏ thẻ nếu nhiều
+            }
+
+            // Render thẻ
+            gameDeck.forEach(icon => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.icon = icon;
+
+                const frontFace = document.createElement('div');
+                frontFace.classList.add('card-face', 'card-front');
+                
+                const backFace = document.createElement('div');
+                backFace.classList.add('card-face', 'card-back');
+                backFace.innerText = icon;
+
+                card.appendChild(frontFace);
+                card.appendChild(backFace);
+                
+                card.addEventListener('click', flipCard);
+                gridElement.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (lockBoard) return;
+            if (this === firstCard) return;
+
+            this.classList.add('flipped');
+
+            if (!hasFlippedCard) {
+                // Lần click đầu tiên
+                hasFlippedCard = true;
+                firstCard = this;
+                return;
+            }
+
+            // Lần click thứ hai
+            secondCard = this;
+            checkMatch();
+        }
+
+        function checkMatch() {
+            let isMatch = firstCard.dataset.icon === secondCard.dataset.icon;
+
+            if (isMatch) {
+                disableCards();
+            } else {
+                unflipCards();
+            }
+        }
+
+        function disableCards() {
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+            
+            // Hiệu ứng match
+            setTimeout(() => {
+                firstCard.classList.add('matched');
+                secondCard.classList.add('matched');
+                resetBoard();
+                
+                matchesFound++;
+                pairsLeftDisplay.innerText = totalPairs - matchesFound;
+
+                if (matchesFound === totalPairs) {
+                    handleWin();
+                }
+            }, 500);
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000); // Đợi 1s mới úp lại
+        }
+
+        function resetBoard() {
+            [hasFlippedCard, lockBoard] = [false, false];
+            [firstCard, secondCard] = [null, null];
+        }
+
+        function handleWin() {
+            if (currentLevel < MAX_LEVEL) {
+                modalMessage.innerText = `Hoàn thành màn ${currentLevel}. Dữ liệu DL System đang lưu...`;
+                // Nâng level nhưng chưa lưu ngay, lưu khi bấm Next để chắc chắn
+                currentLevel++;
+                saveProgress(); 
+                
+                setTimeout(() => {
+                    modal.classList.add('active');
+                }, 500);
+            } else {
+                modalMessage.innerText = "CHÚC MỪNG! BẠN ĐÃ PHÁ ĐẢO TOÀN BỘ 100 TẦNG DL SYSTEM!";
+                modal.classList.add('active');
+            }
+        }
+
+        function nextLevel() {
+            modal.classList.remove('active');
+            initGame();
+        }
+
+    </script>
+</body>
+</html>

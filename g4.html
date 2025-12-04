@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DL System - FunG</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --neon-green: #0aff00;
+            --neon-red: #ff003c;
+            --neon-yellow: #ffee00;
+            --dark-bg: #050510;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--dark-bg);
+            /* Background hiệu ứng mưa matrix/digital */
+            background-image: linear-gradient(0deg, rgba(0,0,0,0.9), rgba(0,0,0,0.4)), 
+                              url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48ZyBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0wIDQwaDQwVjBIMHY0MHptMjAgMjBoMjBWMjBIMjB2MjB6TTEwIDEwaDIwVjEwSDEwdjIweiIgZmlsbD0iIzAwZjNmZiIgZmlsbC1vcGFjaXR5PSIwLjAzIi8+PC9nPjwvc3ZnPg==');
+            font-family: 'Rajdhani', sans-serif;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- UI Overlay --- */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--neon-blue);
+            padding: 10px 15px;
+            border-radius: 8px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+
+        .stat-group {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .lives-container {
+            display: flex;
+            gap: 5px;
+            font-size: 1.2rem;
+            color: var(--neon-red);
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: none; /* Ẩn chuột khi chơi trên desktop */
+        }
+
+        /* --- Modals --- */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 5, 16, 0.95);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .modal.active { display: flex; animation: fadeIn 0.3s; }
+
+        .modal h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green);
+        }
+        
+        .modal h3 {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.2rem;
+            color: var(--neon-blue);
+            margin-bottom: 20px;
+            font-weight: normal;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            max-width: 400px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .modal p {
+            font-size: 1rem;
+            color: #ccc;
+            margin: 10px 0;
+        }
+
+        .btn {
+            background: rgba(0, 243, 255, 0.1);
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 40px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+        }
+
+        .btn:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        .btn.danger {
+            border-color: var(--neon-red);
+            color: var(--neon-red);
+            background: rgba(255, 0, 60, 0.1);
+        }
+        .btn.danger:hover {
+            background: var(--neon-red);
+            color: #fff;
+            box-shadow: 0 0 20px var(--neon-red);
+        }
+
+        /* Footer Copyright */
+        .footer-cr {
+            position: absolute;
+            bottom: 10px;
+            font-size: 0.7rem;
+            color: #444;
+            z-index: 5;
+            text-align: center;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div class="header-bar">
+            <div class="stat-group">
+                <div class="stat-label">Level</div>
+                <div class="stat-value" id="ui-level">1</div>
+            </div>
+            <div class="stat-group">
+                <div class="stat-label">Target</div>
+                <div class="stat-value" style="color: var(--neon-yellow)"><span id="ui-score">0</span> / <span id="ui-target">500</span></div>
+            </div>
+            <div class="stat-group">
+                <div class="stat-label">Lives</div>
+                <div class="lives-container" id="ui-lives">
+                    ❤️❤️❤️
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div class="footer-cr">© 2025 Táo Bắc Việt Team - DL System FunG</div>
+
+    <!-- Start Screen -->
+    <div id="start-modal" class="modal active">
+        <h2>FunG</h2>
+        <h3>DATA COLLECTOR SYSTEM</h3>
+        <div class="modal-content">
+            <p>Di chuyển thanh trượt để hứng dữ liệu.</p>
+            <p style="color: var(--neon-blue)">🔵 Dữ liệu sạch: +50</p>
+            <p style="color: var(--neon-yellow)">🟡 Dữ liệu vàng: +150</p>
+            <p style="color: var(--neon-red)">🔴 Virus: -1 Mạng</p>
+        </div>
+        <button class="btn" onclick="game.startGame()">KHỞI ĐỘNG</button>
+    </div>
+
+    <!-- Level Complete Screen -->
+    <div id="complete-modal" class="modal">
+        <h2>HOÀN THÀNH</h2>
+        <h3 id="complete-msg">Màn 1 Hoàn Tất</h3>
+        <p>Dữ liệu đã được đồng bộ vào hệ thống.</p>
+        <button class="btn" onclick="game.nextLevel()">TIẾP TỤC</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-modal" class="modal">
+        <h2 style="color: var(--neon-red)">SYSTEM FAILURE</h2>
+        <h3>Mất kết nối máy chủ</h3>
+        <p>Score: <span id="final-score" style="color: white; font-weight: bold;">0</span></p>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn" onclick="game.retryLevel()">THỬ LẠI</button>
+            <button class="btn danger" onclick="game.resetData()">RESET ALL</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // --- Cấu hình Game ---
+        const CONFIG = {
+            paddleWidth: 100,
+            paddleHeight: 15,
+            paddleYOffset: 50, // Cách đáy màn hình
+            colors: {
+                paddle: '#00f3ff',
+                orbBlue: '#00f3ff',
+                orbGold: '#ffee00',
+                virus: '#ff003c',
+                text: '#fff'
+            }
+        };
+
+        // --- Class: Paddle (Thanh hứng) ---
+        class Paddle {
+            constructor() {
+                this.width = CONFIG.paddleWidth;
+                this.height = CONFIG.paddleHeight;
+                this.x = (canvas.width - this.width) / 2;
+                this.y = canvas.height - CONFIG.paddleYOffset;
+                this.targetX = this.x; // Để làm mượt chuyển động
+            }
+
+            update() {
+                // Lerp movement for smoothness
+                this.x += (this.targetX - this.x) * 0.2;
+                
+                // Boundaries
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.strokeStyle = CONFIG.colors.paddle;
+                ctx.lineWidth = 2;
+                
+                // Vẽ thanh hứng dạng hình thang công nghệ
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + this.width, this.y);
+                ctx.lineTo(this.x + this.width - 10, this.y + this.height);
+                ctx.lineTo(this.x + 10, this.y + this.height);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Hiệu ứng phát sáng
+                ctx.shadowColor = CONFIG.colors.paddle;
+                ctx.shadowBlur = 15;
+                ctx.fillStyle = CONFIG.colors.paddle;
+                ctx.fillRect(this.x + 10, this.y + 4, this.width - 20, 2);
+                
+                ctx.restore();
+            }
+
+            moveTo(x) {
+                // Căn giữa thanh hứng vào vị trí chuột/tay
+                this.targetX = x - this.width / 2;
+            }
+        }
+
+        // --- Class: Item (Vật phẩm rơi) ---
+        class Item {
+            constructor(type, speedMult) {
+                this.radius = 15;
+                this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+                this.y = -50;
+                this.speed = (Math.random() * 2 + 3) * speedMult; // Tốc độ cơ bản * hệ số level
+                this.type = type; // 'blue', 'gold', 'virus'
+                this.angle = 0;
+            }
+
+            update() {
+                this.y += this.speed;
+                this.angle += 0.05;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                if (this.type === 'virus') {
+                    // Vẽ Virus (Gai góc)
+                    ctx.fillStyle = CONFIG.colors.virus;
+                    ctx.shadowColor = CONFIG.colors.virus;
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    for (let i = 0; i < 8; i++) {
+                        ctx.rotate(Math.PI / 4);
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(0, -this.radius);
+                    }
+                    ctx.fill(); // Vẽ đơn giản là hình tròn có gai, hoặc hình thoi
+                    // Vẽ lại hình tròn đè lên cho đẹp
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius * 0.7, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Biểu tượng X
+                    ctx.fillStyle = '#000';
+                    ctx.font = '12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('X', 0, 0);
+
+                } else {
+                    // Vẽ Orb (Tròn)
+                    let color = this.type === 'gold' ? CONFIG.colors.orbGold : CONFIG.colors.orbBlue;
+                    
+                    // Gradient
+                    let grad = ctx.createRadialGradient(-5, -5, 2, 0, 0, this.radius);
+                    grad.addColorStop(0, '#fff');
+                    grad.addColorStop(0.5, color);
+                    grad.addColorStop(1, color);
+                    
+                    ctx.fillStyle = grad;
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = 10;
+                    
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Ký hiệu bên trong
+                    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                    ctx.font = '10px Orbitron';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.type === 'gold' ? '$$' : 'DL', 0, 0);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // --- Game Engine ---
+        const game = {
+            level: 1,
+            maxLevel: 100,
+            score: 0,
+            targetScore: 500,
+            lives: 3,
+            state: 'START', // START, PLAY, OVER, COMPLETE
+            items: [],
+            paddle: null,
+            loopId: null,
+            frameCount: 0,
+            
+            // Hệ số khó
+            spawnRate: 60, // frames
+            speedMult: 1,
+
+            init() {
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                
+                // Load save
+                const save = localStorage.getItem('dl_fung_level');
+                if (save) this.level = parseInt(save);
+                if (this.level > this.maxLevel) this.level = this.maxLevel;
+
+                // Inputs
+                this.setupInputs();
+            },
+
+            setupInputs() {
+                const moveHandler = (clientX) => {
+                    if (this.state === 'PLAY' && this.paddle) {
+                        this.paddle.moveTo(clientX);
+                    }
+                };
+
+                canvas.addEventListener('mousemove', e => moveHandler(e.clientX));
+                canvas.addEventListener('touchmove', e => {
+                    e.preventDefault(); // Ngăn cuộn trang
+                    moveHandler(e.touches[0].clientX);
+                }, { passive: false });
+                
+                // Touch start để bắt đầu di chuyển ngay
+                canvas.addEventListener('touchstart', e => {
+                    if (this.state === 'PLAY') {
+                        moveHandler(e.touches[0].clientX);
+                    }
+                }, { passive: false });
+            },
+
+            resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                if (this.paddle) {
+                    this.paddle.y = canvas.height - CONFIG.paddleYOffset;
+                }
+            },
+
+            startGame() {
+                document.getElementById('start-modal').classList.remove('active');
+                this.setupLevel();
+            },
+
+            setupLevel() {
+                this.state = 'PLAY';
+                this.score = 0;
+                this.lives = 3;
+                this.items = [];
+                this.paddle = new Paddle();
+                
+                // Công thức độ khó: Target = 500 + (Level-1)*200
+                this.targetScore = 500 + (this.level - 1) * 200;
+                
+                // Tốc độ và tần suất spawn
+                // Level 1: Speed 1.0, Spawn 60
+                // Level 100: Speed 2.5, Spawn 20
+                this.speedMult = 1 + (this.level * 0.015); 
+                this.spawnRate = Math.max(20, 60 - (this.level * 0.4));
+
+                this.updateUI();
+                
+                if (this.loopId) cancelAnimationFrame(this.loopId);
+                this.loop();
+            },
+
+            loop() {
+                if (this.state !== 'PLAY') return;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                this.frameCount++;
+
+                // 1. Update Paddle
+                this.paddle.update();
+                this.paddle.draw();
+
+                // 2. Spawn Items
+                if (this.frameCount % Math.floor(this.spawnRate) === 0) {
+                    // Tỉ lệ xuất hiện
+                    let rand = Math.random();
+                    let type = 'blue';
+                    
+                    // Level càng cao, tỉ lệ virus càng nhiều
+                    // Lvl 1: 10% virus. Lvl 50: 30% virus.
+                    let virusChance = 0.1 + (this.level * 0.004); 
+                    if (virusChance > 0.4) virusChance = 0.4;
+                    
+                    // Gold chance: 10%
+                    if (rand < virusChance) type = 'virus';
+                    else if (rand > 0.9) type = 'gold';
+                    
+                    this.items.push(new Item(type, this.speedMult));
+                }
+
+                // 3. Update & Draw Items
+                for (let i = 0; i < this.items.length; i++) {
+                    let item = this.items[i];
+                    item.update();
+                    item.draw();
+
+                    // Check Hứng được (Collision)
+                    if (this.checkCollision(item)) {
+                        this.handleCatch(item);
+                        this.items.splice(i, 1);
+                        i--;
+                        continue;
+                    }
+
+                    // Check Rơi ra ngoài (Miss)
+                    if (item.y > canvas.height) {
+                        if (item.type !== 'virus') {
+                            // Mất mạng nếu để rơi đồ tốt (Tùy chọn, ở đây ta sẽ làm dễ hơn: chỉ mất mạng nếu hứng virus)
+                            // Nhưng để tăng kịch tính: Rớt đồ Gold thì uổng, rớt đồ Blue thì thôi.
+                            // Hoặc: Để rơi quá nhiều đồ thì thua?
+                            // Logic đơn giản: Rơi không sao, nhưng hứng virus mới chết.
+                        }
+                        this.items.splice(i, 1);
+                        i--;
+                    }
+                }
+
+                this.loopId = requestAnimationFrame(() => this.loop());
+            },
+
+            checkCollision(item) {
+                // Kiểm tra va chạm hình chữ nhật (thanh hứng) và hình tròn (item)
+                // Đơn giản hóa: Nếu tâm item nằm trong vùng ngang của paddle và độ cao phù hợp
+                if (item.y + item.radius >= this.paddle.y && item.y - item.radius <= this.paddle.y + this.paddle.height) {
+                    if (item.x >= this.paddle.x && item.x <= this.paddle.x + this.paddle.width) {
+                        return true;
+                    }
+                }
+                return false;
+            },
+
+            handleCatch(item) {
+                if (item.type === 'virus') {
+                    this.lives--;
+                    this.showFloatingText(item.x, item.y, "-1 MẠNG", "#ff003c");
+                    // Rung màn hình nhẹ
+                    canvas.style.transform = `translateX(${Math.random()*10-5}px)`;
+                    setTimeout(() => canvas.style.transform = 'none', 100);
+                } else {
+                    let points = item.type === 'gold' ? 150 : 50;
+                    this.score += points;
+                    let color = item.type === 'gold' ? CONFIG.colors.orbGold : CONFIG.colors.orbBlue;
+                    this.showFloatingText(item.x, item.y, `+${points}`, color);
+                }
+                
+                this.updateUI();
+                this.checkGameState();
+            },
+
+            checkGameState() {
+                if (this.lives <= 0) {
+                    this.gameOver();
+                } else if (this.score >= this.targetScore) {
+                    this.completeLevel();
+                }
+            },
+
+            showFloatingText(x, y, text, color) {
+                // Vẽ text trực tiếp lên canvas 1 frame (hơi khó để làm hiệu ứng bay lên mượt mà trong cấu trúc này)
+                // Ta dùng DOM overlay cho đẹp và dễ quản lý animation
+                const el = document.createElement('div');
+                el.innerText = text;
+                el.style.position = 'absolute';
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.color = color;
+                el.style.fontWeight = 'bold';
+                el.style.fontSize = '1.2rem';
+                el.style.pointerEvents = 'none';
+                el.style.textShadow = `0 0 5px ${color}`;
+                el.style.transition = 'all 0.8s ease-out';
+                el.style.zIndex = 100;
+                document.body.appendChild(el);
+
+                // Animation
+                requestAnimationFrame(() => {
+                    el.style.top = (y - 50) + 'px';
+                    el.style.opacity = 0;
+                });
+
+                setTimeout(() => {
+                    el.remove();
+                }, 800);
+            },
+
+            updateUI() {
+                document.getElementById('ui-level').innerText = this.level;
+                document.getElementById('ui-score').innerText = this.score;
+                document.getElementById('ui-target').innerText = this.targetScore;
+                
+                let hearts = '';
+                for(let i=0; i<this.lives; i++) hearts += '❤️';
+                document.getElementById('ui-lives').innerText = hearts;
+            },
+
+            completeLevel() {
+                this.state = 'COMPLETE';
+                cancelAnimationFrame(this.loopId);
+                
+                if (this.level < this.maxLevel) {
+                    this.level++;
+                    localStorage.setItem('dl_fung_level', this.level);
+                    document.getElementById('complete-msg').innerText = `Màn ${this.level-1} Hoàn Tất`;
+                    document.getElementById('complete-modal').classList.add('active');
+                } else {
+                    alert("CHÚC MỪNG! BẠN ĐÃ CHINH PHỤC DL SYSTEM!");
+                }
+            },
+
+            gameOver() {
+                this.state = 'OVER';
+                cancelAnimationFrame(this.loopId);
+                document.getElementById('final-score').innerText = this.score;
+                document.getElementById('gameover-modal').classList.add('active');
+            },
+
+            nextLevel() {
+                document.getElementById('complete-modal').classList.remove('active');
+                this.setupLevel();
+            },
+
+            retryLevel() {
+                document.getElementById('gameover-modal').classList.remove('active');
+                this.setupLevel();
+            },
+
+            resetData() {
+                if(confirm("Bạn có chắc muốn xóa dữ liệu và chơi lại từ màn 1?")) {
+                    localStorage.removeItem('dl_fung_level');
+                    this.level = 1;
+                    this.retryLevel();
+                }
+            }
+        };
+
+        // Start
+        game.init();
+
+    </script>
+</body>
+</html>

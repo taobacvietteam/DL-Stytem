@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER SURFER - DL System | Táo bắc Việt Team</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;700&family=Rajdhani:wght@500;700&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --bg-dark: #050510;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            font-family: 'Exo 2', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Background Grid Effect */
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 800px; /* Giới hạn trên màn hình lớn */
+            max-height: 500px;
+            box-shadow: 0 0 50px rgba(0, 243, 255, 0.1);
+            overflow: hidden;
+            background: #000;
+        }
+        
+        @media (max-width: 800px) {
+            #gameContainer {
+                max-width: 100%;
+                max-height: 100%;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlay - Modern Glassmorphism */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            pointer-events: none; /* Để click xuyên qua khi chơi */
+        }
+
+        .active-ui {
+            pointer-events: auto;
+            background: rgba(5, 5, 16, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            pointer-events: none;
+        }
+
+        .score-box {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px var(--neon-blue);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 3.5rem;
+            margin: 0 0 10px 0;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #fff 0%, var(--neon-blue) 50%, var(--neon-pink) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(0, 243, 255, 0.5));
+            letter-spacing: 2px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        p.subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+            margin-bottom: 30px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Modern Button */
+        .btn-start {
+            background: transparent;
+            position: relative;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            color: #fff;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+            font-family: 'Exo 2', sans-serif;
+            font-weight: 700;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .btn-start::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 30px;
+            padding: 2px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            z-index: -1;
+        }
+
+        .btn-start::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+            opacity: 0.1;
+            border-radius: 30px;
+            z-index: -2;
+            transition: opacity 0.3s;
+        }
+
+        .btn-start:hover {
+            transform: scale(1.05);
+            text-shadow: 0 0 15px rgba(255,255,255,0.8);
+        }
+        
+        .btn-start:hover::after {
+            opacity: 0.3;
+        }
+
+        .branding {
+            position: absolute;
+            bottom: 15px;
+            right: 20px;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.3);
+            font-family: monospace;
+            z-index: 5;
+        }
+
+        .tutorial {
+            position: absolute;
+            bottom: 20%;
+            color: var(--neon-blue);
+            font-size: 0.9rem;
+            animation: pulse 2s infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="branding">© 2025 Táo bắc Việt Team</div>
+
+        <div class="hud" id="hud">
+            <div class="score-box" id="scoreVal">0M</div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="ui-layer active-ui">
+            <h1>CYBER SURFER</h1>
+            <p class="subtitle">Hệ thống DL System Sẵn sàng</p>
+            <button class="btn-start" onclick="initGame()">KẾT NỐI NGAY</button>
+            <div class="tutorial">CHẠM ĐỂ ĐẢO TRỌNG LỰC</div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="ui-layer hidden active-ui">
+            <h1 style="background: linear-gradient(135deg, #fff, #ff0055);">MẤT TÍN HIỆU</h1>
+            <p class="subtitle">Quãng đường: <span id="finalScore" style="color:var(--neon-blue); font-weight:bold;">0</span>M</p>
+            <button class="btn-start" onclick="initGame()">TÁI KẾT NỐI</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('scoreVal');
+        const finalScoreEl = document.getElementById('finalScore');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const container = document.getElementById('gameContainer');
+
+        let width, height;
+        let animationId;
+        let gameSpeed = 5;
+        let score = 0;
+        let gameRunning = false;
+
+        // Colors
+        const neonBlue = '#00f3ff';
+        const neonPink = '#bc13fe';
+        const darkBg = '#050510';
+
+        // --- Game Objects ---
+        
+        const player = {
+            x: 50,
+            y: 0,
+            size: 30,
+            color: neonBlue,
+            vy: 0,
+            gravity: 0, // Sẽ được set khi start
+            isOnGround: true,
+            isFlipped: false, // false = floor, true = ceiling
+            trail: []
+        };
+
+        let obstacles = [];
+        let particles = [];
+        let floorHeight = 40; // Độ dày của sàn/trần
+
+        // Resize Handling
+        function resize() {
+            width = container.clientWidth;
+            height = container.clientHeight;
+            canvas.width = width;
+            canvas.height = height;
+            
+            // Reset player Y nếu đang ở menu
+            if (!gameRunning) {
+                player.y = height - floorHeight - player.size;
+            }
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Core Logic ---
+
+        function initGame() {
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            
+            gameRunning = true;
+            score = 0;
+            gameSpeed = 6;
+            obstacles = [];
+            particles = [];
+            
+            // Reset Player
+            player.x = width * 0.15; // Vị trí 15% màn hình
+            player.isFlipped = false;
+            player.size = 25;
+            player.trail = [];
+            
+            // Set position ban đầu (trên mặt đất)
+            player.y = height - floorHeight - player.size;
+            player.targetY = height - floorHeight - player.size; // Mục tiêu để lerp tới
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            update();
+            draw();
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            // Tăng tốc độ game theo thời gian
+            gameSpeed += 0.003;
+            score += Math.ceil(gameSpeed / 10);
+            scoreEl.innerText = Math.floor(score / 10) + "M";
+
+            // --- Player Logic (Lerp movement cho mượt) ---
+            const floorY = height - floorHeight - player.size;
+            const ceilY = floorHeight;
+
+            // Xác định đích đến dựa trên trạng thái Flip
+            player.targetY = player.isFlipped ? ceilY : floorY;
+
+            // Di chuyển mượt về đích (Lerp)
+            player.y += (player.targetY - player.y) * 0.2;
+
+            // Tạo hiệu ứng đuôi (Trail)
+            if (score % 2 === 0) {
+                player.trail.push({x: player.x, y: player.y, alpha: 1});
+            }
+            // Xử lý đuôi
+            player.trail.forEach(t => {
+                t.x -= gameSpeed; // Đuôi trôi về sau
+                t.alpha -= 0.1;
+            });
+            player.trail = player.trail.filter(t => t.alpha > 0);
+
+
+            // --- Obstacle Logic ---
+            // Spawn rate
+            if (Math.random() < 0.02 + (gameSpeed * 0.0005)) {
+                spawnObstacle();
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                let obs = obstacles[i];
+                obs.x -= gameSpeed;
+
+                // Xoá khi ra khỏi màn hình
+                if (obs.x + obs.w < 0) {
+                    obstacles.splice(i, 1);
+                    continue;
+                }
+
+                // Va chạm (Collision) đơn giản AABB
+                // hitbox player nhỏ hơn visual 1 chút để dễ thở
+                let pPadding = 5; 
+                if (
+                    player.x + pPadding < obs.x + obs.w &&
+                    player.x + player.size - pPadding > obs.x &&
+                    player.y + pPadding < obs.y + obs.h &&
+                    player.y + player.size - pPadding > obs.y
+                ) {
+                    gameOver();
+                }
+            }
+
+            // --- Particles ---
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.02;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            });
+        }
+
+        function spawnObstacle() {
+            // Đảm bảo khoảng cách giữa các vật cản
+            if (obstacles.length > 0) {
+                let lastObs = obstacles[obstacles.length - 1];
+                if (width - lastObs.x < 250) return; // Khoảng cách tối thiểu
+            }
+
+            let type = Math.random() > 0.5 ? 'floor' : 'ceil';
+            let h = 40 + Math.random() * 40;
+            let w = 30;
+            let y = type === 'floor' ? height - floorHeight - h : floorHeight;
+
+            obstacles.push({
+                x: width,
+                y: y,
+                w: w,
+                h: h,
+                type: type
+            });
+        }
+
+        function createExplosion(x, y) {
+            for(let i=0; i<15; i++) {
+                particles.push({
+                    x: x, y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    color: Math.random() > 0.5 ? neonBlue : neonPink,
+                    alpha: 1
+                });
+            }
+        }
+
+        function draw() {
+            // Clear + Background mờ để tạo motion blur nhẹ nếu muốn (ở đây dùng clear sạch)
+            ctx.fillStyle = darkBg;
+            ctx.fillRect(0, 0, width, height);
+
+            // Vẽ Sàn và Trần (Hiệu ứng Neon Grid)
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = neonBlue;
+            ctx.fillStyle = neonBlue;
+            
+            // Trần
+            ctx.fillRect(0, 0, width, floorHeight - 5);
+            // Sàn
+            ctx.fillRect(0, height - floorHeight + 5, width, floorHeight);
+            
+            // Vẽ đường kẻ grid trang trí
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, floorHeight + 10);
+            ctx.lineTo(width, floorHeight + 10);
+            ctx.moveTo(0, height - floorHeight - 10);
+            ctx.lineTo(width, height - floorHeight - 10);
+            ctx.stroke();
+
+            ctx.shadowBlur = 0; // Reset shadow để đỡ lag
+
+            // Vẽ Trail
+            player.trail.forEach(t => {
+                ctx.globalAlpha = t.alpha * 0.5;
+                ctx.fillStyle = player.color;
+                ctx.fillRect(t.x, t.y, player.size, player.size);
+            });
+            ctx.globalAlpha = 1;
+
+            // Vẽ Player
+            ctx.save();
+            ctx.translate(player.x + player.size/2, player.y + player.size/2);
+            // Xoay nhân vật theo tốc độ game cho đẹp
+            ctx.rotate(Date.now() / 200); 
+            
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = player.color;
+            ctx.fillStyle = '#fff'; // Lõi trắng
+            ctx.fillRect(-player.size/2, -player.size/2, player.size, player.size);
+            
+            // Viền neon
+            ctx.strokeStyle = player.color;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-player.size/2, -player.size/2, player.size, player.size);
+            ctx.restore();
+
+            // Vẽ Obstacles
+            obstacles.forEach(obs => {
+                ctx.save();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = neonPink;
+                ctx.fillStyle = neonPink;
+                
+                // Vẽ hình chữ nhật có bo góc nhẹ hoặc style glitch
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                
+                // Họa tiết bên trong
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(obs.x + 5, obs.y + 5, obs.w - 10, obs.h - 10);
+                
+                ctx.restore();
+            });
+
+            // Vẽ Particles
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.alpha;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI*2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            createExplosion(player.x, player.y);
+            // Vẽ frame cuối cùng để thấy hiệu ứng nổ
+            draw();
+            
+            setTimeout(() => {
+                finalScoreEl.innerText = Math.floor(score / 10);
+                gameOverScreen.classList.remove('hidden');
+            }, 500);
+        }
+
+        // --- Input Handling ---
+        function flipGravity() {
+            if (!gameRunning) return;
+            player.isFlipped = !player.isFlipped;
+            // Đổi màu khi flip
+            player.color = player.isFlipped ? neonPink : neonBlue;
+        }
+
+        // Mouse / Touch
+        window.addEventListener('mousedown', flipGravity);
+        window.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Chặn zoom/scroll
+            flipGravity();
+        }, { passive: false });
+
+        // Keyboard (Space)
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (!gameRunning && startScreen.classList.contains('hidden') === false) {
+                    initGame();
+                } else if (!gameRunning && gameOverScreen.classList.contains('hidden') === false) {
+                    initGame();
+                } else {
+                    flipGravity();
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>

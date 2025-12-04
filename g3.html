@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DL System - TapTaY</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --neon-green: #0aff00;
+            --neon-red: #ff003c;
+            --dark-bg: #050510;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--dark-bg);
+            /* Background lưới không gian */
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            font-family: 'Rajdhani', sans-serif;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- UI Overlay --- */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.6);
+            border-bottom: 2px solid var(--neon-blue);
+            padding: 10px 20px;
+            border-radius: 0 0 15px 15px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+
+        .level-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+
+        .progress-container {
+            flex: 1;
+            margin: 0 20px;
+            background: rgba(255,255,255,0.1);
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--neon-pink);
+            box-shadow: 0 0 10px var(--neon-pink);
+            transition: width 0.2s;
+        }
+
+        .score-display {
+            font-family: 'Orbitron';
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none; 
+        }
+
+        /* --- Modals --- */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 5, 16, 0.95);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .modal.active { display: flex; animation: fadeIn 0.3s; }
+
+        .modal h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .modal p {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 30px;
+            max-width: 400px;
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 50px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: 0.3s;
+            clip-path: polygon(15% 0, 100% 0, 100% 70%, 85% 100%, 0 100%, 0 30%);
+            margin-top: 20px;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 25px var(--neon-blue);
+        }
+
+        .btn.secondary {
+            border-color: #666;
+            color: #666;
+            font-size: 1rem;
+            padding: 10px 30px;
+        }
+        .btn.secondary:hover {
+            border-color: #fff;
+            color: #fff;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .tutorial-hint {
+            position: absolute;
+            bottom: 20%;
+            width: 100%;
+            text-align: center;
+            color: rgba(255,255,255,0.5);
+            font-size: 1rem;
+            animation: pulse 1.5s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        @keyframes pulse { 0% { opacity: 0.3; } 50% { opacity: 0.8; } 100% { opacity: 0.3; } }
+
+        /* Footer Copyright */
+        .footer-cr {
+            position: absolute;
+            bottom: 10px;
+            font-size: 0.7rem;
+            color: #444;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div class="header-bar">
+            <div class="level-badge">LEVEL <span id="ui-level">1</span></div>
+            <div class="progress-container">
+                <div class="progress-bar" id="ui-progress"></div>
+            </div>
+            <div class="score-display"><span id="ui-score">0</span>%</div>
+        </div>
+        <div id="tutorial" class="tutorial-hint" style="display:none">TAP TO FLY</div>
+    </div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div class="footer-cr">© 2025 Táo Bắc Việt Team - DL System TapTaY</div>
+
+    <!-- Start Screen -->
+    <div id="start-modal" class="modal active">
+        <h2 style="color: var(--neon-blue)">TapTaY</h2>
+        <p>HỆ THỐNG ĐIỀU KHIỂN PHẢN LỰC<br><span style="font-size: 0.8em; color: var(--neon-pink)">DL SYSTEM v3.0</span></p>
+        <p style="font-size: 0.9rem">Chạm để bay. Tránh các cột năng lượng.</p>
+        <button class="btn" onclick="game.startGame()">START MISSION</button>
+    </div>
+
+    <!-- Level Complete Screen -->
+    <div id="complete-modal" class="modal">
+        <h2 style="color: var(--neon-green)">SUCCESS</h2>
+        <p>Dữ liệu màn chơi đã được đồng bộ.</p>
+        <p>Next Level: Tốc độ +5% | Trọng lực +2%</p>
+        <button class="btn" onclick="game.nextLevel()">TIẾP TỤC</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-modal" class="modal">
+        <h2 style="color: var(--neon-red)">CRASHED</h2>
+        <p>Hệ thống bị phá hủy.</p>
+        <button class="btn" onclick="game.retryLevel()">THỬ LẠI</button>
+        <button class="btn secondary" onclick="game.resetData()">RESET DATA</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // --- Cấu hình Game ---
+        const CONFIG = {
+            gravity: 0.25,
+            jumpStrength: -4.5,
+            baseSpeed: 3,
+            pipeGap: 180, // Khoảng cách giữa ống trên và dưới
+            pipeSpawnRate: 120, // Frames
+            colors: {
+                ship: '#00f3ff',
+                pipe: '#bc13fe', // Neon Pink
+                pipeBorder: '#fff'
+            }
+        };
+
+        // --- Class: Player (Phi thuyền) ---
+        class Ship {
+            constructor() {
+                this.size = 20;
+                this.x = canvas.width * 0.2; // Vị trí cố định theo trục X
+                this.y = canvas.height / 2;
+                this.velocity = 0;
+                this.rotation = 0;
+            }
+
+            update() {
+                this.velocity += CONFIG.gravity;
+                this.y += this.velocity;
+
+                // Góc xoay theo vận tốc
+                if (this.velocity < 0) this.rotation = -25 * Math.PI / 180;
+                else if (this.velocity > 0) {
+                    this.rotation += 2 * Math.PI / 180;
+                    if(this.rotation > 70 * Math.PI / 180) this.rotation = 70 * Math.PI / 180;
+                }
+
+                // Chạm đất hoặc trần
+                if (this.y + this.size > canvas.height || this.y - this.size < 0) {
+                    game.gameOver();
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+
+                // Vẽ phi thuyền dạng tam giác Neon
+                ctx.beginPath();
+                ctx.moveTo(10, 0);
+                ctx.lineTo(-10, 10);
+                ctx.lineTo(-5, 0);
+                ctx.lineTo(-10, -10);
+                ctx.closePath();
+                
+                ctx.fillStyle = '#000';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = CONFIG.colors.ship;
+                ctx.stroke();
+                
+                // Hiệu ứng đuôi lửa
+                ctx.beginPath();
+                ctx.moveTo(-10, 0);
+                ctx.lineTo(-18, 0);
+                ctx.strokeStyle = `rgba(0, 243, 255, ${Math.random()})`;
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            tap() {
+                this.velocity = CONFIG.jumpStrength;
+            }
+        }
+
+        // --- Class: Obstacle (Cột năng lượng) ---
+        class Pipe {
+            constructor(x) {
+                this.x = x;
+                this.w = 50;
+                this.passed = false;
+                
+                // Random độ cao khe hở
+                const minHeight = 50;
+                const maxHeight = canvas.height - CONFIG.pipeGap - minHeight;
+                this.topHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1) + minHeight);
+                this.bottomY = this.topHeight + CONFIG.pipeGap;
+            }
+
+            update(speed) {
+                this.x -= speed;
+            }
+
+            draw() {
+                ctx.fillStyle = 'rgba(188, 19, 254, 0.1)'; // Màu trong suốt
+                ctx.strokeStyle = CONFIG.colors.pipe;
+                ctx.lineWidth = 2;
+
+                // Ống trên
+                ctx.fillRect(this.x, 0, this.w, this.topHeight);
+                ctx.strokeRect(this.x, 0, this.w, this.topHeight);
+                
+                // Hiệu ứng lõi neon
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.w/2, 0);
+                ctx.lineTo(this.x + this.w/2, this.topHeight);
+                ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                ctx.stroke();
+
+                // Ống dưới
+                const bottomH = canvas.height - this.bottomY;
+                ctx.fillRect(this.x, this.bottomY, this.w, bottomH);
+                ctx.strokeRect(this.x, this.bottomY, this.w, bottomH);
+
+                // Hiệu ứng lõi neon dưới
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.w/2, this.bottomY);
+                ctx.lineTo(this.x + this.w/2, canvas.height);
+                ctx.stroke();
+            }
+        }
+
+        // --- Game Engine ---
+        const game = {
+            level: 1,
+            maxLevel: 100,
+            score: 0,        // Số cột đã qua trong màn này
+            targetScore: 10, // Số cột cần qua để lên level
+            state: 'START',  // START, PLAY, OVER, COMPLETE
+            loopId: null,
+            frameCount: 0,
+            pipes: [],
+            ship: null,
+            speed: CONFIG.baseSpeed,
+
+            init() {
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                
+                // Load save
+                const save = localStorage.getItem('dl_taptay_level');
+                if (save) this.level = parseInt(save);
+                if (this.level > this.maxLevel) this.level = this.maxLevel;
+
+                this.updateUI();
+                
+                // Inputs
+                ['mousedown', 'touchstart'].forEach(evt => {
+                    canvas.addEventListener(evt, (e) => {
+                        e.preventDefault();
+                        if (this.state === 'PLAY') {
+                            this.ship.tap();
+                        } else if (this.state === 'WAITING') {
+                            this.state = 'PLAY';
+                            document.getElementById('tutorial').style.display = 'none';
+                            this.ship.tap();
+                        }
+                    });
+                });
+                
+                // Keyboard
+                window.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        if (this.state === 'PLAY') this.ship.tap();
+                        else if (this.state === 'WAITING') {
+                            this.state = 'PLAY';
+                            document.getElementById('tutorial').style.display = 'none';
+                            this.ship.tap();
+                        }
+                    }
+                });
+            },
+
+            resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            },
+
+            startGame() {
+                document.getElementById('start-modal').classList.remove('active');
+                this.setupLevel();
+            },
+
+            setupLevel() {
+                this.state = 'WAITING'; // Chờ tap lần đầu
+                this.score = 0;
+                // Mỗi level khó hơn: Cần qua nhiều cột hơn, hoặc tốc độ nhanh hơn
+                this.targetScore = 10 + Math.floor(this.level / 5); 
+                this.pipes = [];
+                this.frameCount = 0;
+                this.ship = new Ship();
+                
+                // Tinh chỉnh độ khó theo Level
+                // Level 1: Speed 3
+                // Level 100: Speed ~8
+                this.speed = CONFIG.baseSpeed + (this.level * 0.05);
+                
+                // Khoảng cách ống hẹp lại theo level
+                // Level 1: 180
+                // Level 100: 130
+                CONFIG.pipeGap = Math.max(130, 180 - (this.level * 0.5));
+
+                this.updateUI();
+                document.getElementById('tutorial').style.display = 'block';
+                
+                if (this.loopId) cancelAnimationFrame(this.loopId);
+                this.loop();
+            },
+
+            loop() {
+                if (this.state === 'OVER') return;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // --- Logic ---
+                if (this.state === 'PLAY') {
+                    this.frameCount++;
+                    
+                    // Spawn Pipes
+                    // Level càng cao spawn càng dày (giảm spawnRate)
+                    const spawnRate = Math.max(60, 120 - (this.level * 0.5));
+                    if (this.frameCount % Math.floor(spawnRate) === 0) {
+                        this.pipes.push(new Pipe(canvas.width));
+                    }
+
+                    // Update Pipes
+                    for (let i = 0; i < this.pipes.length; i++) {
+                        let p = this.pipes[i];
+                        p.update(this.speed);
+
+                        // Xóa ống ra khỏi màn hình
+                        if (p.x + p.w < 0) {
+                            this.pipes.shift();
+                            i--;
+                            continue;
+                        }
+
+                        // Tính điểm
+                        if (!p.passed && p.x + p.w < this.ship.x) {
+                            p.passed = true;
+                            this.score++;
+                            this.updateUI();
+                            if (this.score >= this.targetScore) {
+                                this.completeLevel();
+                            }
+                        }
+
+                        // Va chạm
+                        if (this.checkCollision(this.ship, p)) {
+                            this.gameOver();
+                        }
+                    }
+                }
+
+                // Render Ship (luôn render dù đang WAITING)
+                if (this.state === 'PLAY' || this.state === 'WAITING') {
+                    if (this.state === 'PLAY') this.ship.update();
+                    else {
+                        // Hiệu ứng bay bồng bềnh khi chờ
+                        this.ship.y = canvas.height / 2 + Math.sin(Date.now() / 300) * 20;
+                    }
+                    this.ship.draw();
+                }
+
+                // Render Pipes
+                this.pipes.forEach(p => p.draw());
+
+                this.loopId = requestAnimationFrame(() => this.loop());
+            },
+
+            checkCollision(ship, pipe) {
+                // Đơn giản hóa hit-box của ship thành hình chữ nhật nhỏ bên trong
+                const hitX = ship.x - 5;
+                const hitY = ship.y - 5;
+                const hitSize = 10;
+
+                // Check ống trên
+                if (hitX + hitSize > pipe.x && hitX < pipe.x + pipe.w && hitY < pipe.topHeight) {
+                    return true;
+                }
+                // Check ống dưới
+                if (hitX + hitSize > pipe.x && hitX < pipe.x + pipe.w && hitY + hitSize > pipe.bottomY) {
+                    return true;
+                }
+                return false;
+            },
+
+            updateUI() {
+                document.getElementById('ui-level').innerText = this.level;
+                
+                let percent = Math.floor((this.score / this.targetScore) * 100);
+                if (percent > 100) percent = 100;
+                
+                document.getElementById('ui-score').innerText = percent;
+                document.getElementById('ui-progress').style.width = percent + '%';
+            },
+
+            completeLevel() {
+                this.state = 'COMPLETE';
+                cancelAnimationFrame(this.loopId);
+                
+                if (this.level < this.maxLevel) {
+                    this.level++;
+                    localStorage.setItem('dl_taptay_level', this.level);
+                    document.getElementById('complete-modal').classList.add('active');
+                } else {
+                    alert("CHÚC MỪNG! BẠN ĐÃ HOÀN THÀNH DL SYSTEM!");
+                }
+            },
+
+            gameOver() {
+                this.state = 'OVER';
+                cancelAnimationFrame(this.loopId);
+                document.getElementById('gameover-modal').classList.add('active');
+            },
+
+            nextLevel() {
+                document.getElementById('complete-modal').classList.remove('active');
+                this.setupLevel();
+            },
+
+            retryLevel() {
+                document.getElementById('gameover-modal').classList.remove('active');
+                this.setupLevel();
+            },
+
+            resetData() {
+                if(confirm("Xóa toàn bộ dữ liệu level?")) {
+                    localStorage.removeItem('dl_taptay_level');
+                    this.level = 1;
+                    this.retryLevel();
+                }
+            }
+        };
+
+        // Start
+        game.init();
+
+    </script>
+</body>
+</html>
